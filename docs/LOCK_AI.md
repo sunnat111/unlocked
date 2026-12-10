@@ -79,6 +79,8 @@ Optional:
 | `LOCK_AI_PROVIDER_ORDER` | `gemini,claude` | Which provider is tried first |
 | `LOCK_AI_DAILY_LIMIT` | `40` | Messages per visitor per day |
 | `LOCK_AI_MAX_RETRIES` | `2` | Retries per model for temporary errors |
+| `LOCK_AI_GEMINI_THINKING` | `low` | How long Gemini thinks before writing: `minimal`, `low`, `medium`, `high` or `default`. Higher is slower to start |
+| `LOCK_AI_FIRST_TOKEN_SECONDS` | `20` | If a model hasn't started answering after this long, the next model answers |
 
 ### 4. Deploy the function
 **Option A: Supabase dashboard**
@@ -108,6 +110,11 @@ Add `ANTHROPIC_API_KEY` as a Supabase secret.
 - **As the main tutor:** set `LOCK_AI_PROVIDER_ORDER=claude,gemini`. For low cost, also set `LOCK_AI_CLAUDE_MODELS=claude-haiku-5-5` (about $0.50–1 per 1,000 messages).
 
 Claude does not train on API data, and Anthropic allows apps used by minors if you follow its [guidelines for organizations serving minors](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors). If you switch fully to Claude for under-18 students, review those guidelines and set `LOCK_AI_AGE_GATE=off`.
+
+## Troubleshooting
+- **Lock AI is slow, or seems not to answer.** Gemini 3.x models "think" before writing, and on default settings this took almost a minute on the free tier. The function now asks for `low` thinking and switches to the next model if the first one is silent for 20 seconds. Each answer reports how long the first word took (`firstTokenMs`); check it in the function logs.
+- **"Lock AI is busy right now"** means every model failed. Open **Supabase → Edge Functions → lock-ai → Logs**: `HTTP 429` means the free quota is used up for today, `HTTP 403` means a wrong or restricted key, and `no answer in time` means the model was too slow.
+- **No "Ask Lock AI" button:** the GitHub variable `LOCK_AI` must be `on`, and the site must be redeployed after setting it.
 
 ## Monitoring
 - **Supabase → Edge Functions → lock-ai → Logs:** lines like `gemini/gemini-3.8-flash failed: HTTP 429` mean the free quota is used up and the next model took over.

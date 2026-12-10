@@ -34,7 +34,27 @@ export type AiRequest = {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Streams an answer. Calls onDelta with each text piece. Retries once if the connection fails before any text. */
-export async function askLockAi(req: AiRequest, onDelta: (text: string) => void, signal?: AbortSignal): Promise<AiResult> {
+const FIRST_TEXT_TIMEOUT_MS = 60_000;
+
+export async function askLockAi(req: AiRequest, onDelta: (text: string) => void, external?: AbortSignal): Promise<AiResult> {
+  // Our own abort: the caller's signal, or no text at all after 60 seconds.
+  const ctl = new AbortController();
+  const signal = ctl.signal;
+  const onExternal = () => ctl.abort();
+  external?.addEventListener('abort', onExternal);
+  let timedOut = false;
+  let anyText = false;
+  const timer = setTimeout(() => { if (!anyText) { timedOut = true; ctl.abort(); } }, FIRST_TEXT_TIMEOUT_MS);
+  try {
+    const r = await ask(req, (d) => { anyText = true; onDelta(d); }, signal);
+    return timedOut && !r.ok ? { ok: false, code: 'unavailable' } : r;
+  } finally {
+    clearTimeout(timer);
+    external?.removeEventListener('abort', onExternal);
+  }
+}
+
+async function ask(req: AiRequest, onDelta: (text: string) => void, signal: AbortSignal): Promise<AiResult> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let res: Response;
     try {
@@ -69,7 +89,7 @@ export async function askLockAi(req: AiRequest, onDelta: (text: string) => void,
           const line = buf.slice(0, nl).trim();
           buf = buf.slice(nl + 1);
           if (!line) continue;
-          const ev = JSON.parse(line) as { t: 'delta'; v: string } | { t: 'done'; stop: string; remaining?: number } | { t: 'error'; code: AiErrorCode };
+          const ev = JSON.parse(line) as { t: 'delta'; v: string } | { t: 'done'; stop: string; remaining?: number } | { t: 'error'; code: AiErrorCode } | { t: 'ping' };
           if (ev.t === 'delta') { gotText = true; onDelta(ev.v); }
           else if (ev.t === 'done') return ev.stop === 'refusal' ? { ok: false, code: 'refusal' } : { ok: true, remaining: ev.remaining ?? null };
           else if (ev.t === 'error') return { ok: false, code: ev.code };

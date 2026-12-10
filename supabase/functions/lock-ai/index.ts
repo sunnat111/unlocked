@@ -26,9 +26,11 @@
 //   LOCK_AI_DAILY_LIMIT        messages per visitor per day (default 40)
 //   LOCK_AI_ALLOWED_ORIGINS    comma-separated site origins allowed to call (default: GitHub Pages + localhost)
 //   LOCK_AI_MAX_RETRIES        retries per model for transient errors (default 2)
+//   LOCK_AI_GEMINI_THINKING    minimal | low | medium | high | default (default low — fast first word)
+//   LOCK_AI_FIRST_TOKEN_SECONDS  if a model has not started answering after this many seconds, try the next one (default 20)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
-import { ApiError, GoogleGenAI } from 'npm:@google/genai@3.6.1';
+import { ApiError, GoogleGenAI, ThinkingLevel } from 'npm:@google/genai@3.6.1';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.12.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 
@@ -48,6 +50,9 @@ const EFFORT = env('LOCK_AI_EFFORT', 'medium') as 'low' | 'medium' | 'high';
 const DAILY_LIMIT = Number(env('LOCK_AI_DAILY_LIMIT', '40')) || 40;
 const MAX_RETRIES = Math.max(0, Number(env('LOCK_AI_MAX_RETRIES', '2')) || 0);
 const ALLOWED_ORIGINS = list('LOCK_AI_ALLOWED_ORIGINS', 'https://sunnat111.github.io,http://localhost:3000');
+const THINKING = env('LOCK_AI_GEMINI_THINKING', 'low').toLowerCase();
+const FIRST_TOKEN_MS = (Number(env('LOCK_AI_FIRST_TOKEN_SECONDS', '20')) || 20) * 1000;
+const THINKING_LEVELS: Record<string, ThinkingLevel> = { minimal: ThinkingLevel.MINIMAL, low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: ThinkingLevel.HIGH };
 
 const LANG: Record<string, string> = { uz: 'Uzbek (Latin script)', ru: 'Russian', en: 'English' };
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -145,7 +150,7 @@ function candidates(): Candidate[] {
 let gemini: GoogleGenAI | null = null;
 let claude: Anthropic | null = null;
 
-async function* streamGemini(model: string, system: string, messages: ChatMessage[]): AsyncGenerator<string, Stop> {
+async function* streamGemini(model: string, system: string, messages: ChatMessage[], signal: AbortSignal): AsyncGenerator<string, Stop> {
   gemini ??= new GoogleGenAI({
     apiKey: env('GEMINI_API_KEY'),
     httpOptions: {
@@ -154,11 +159,22 @@ async function* streamGemini(model: string, system: string, messages: ChatMessag
       retryOptions: { attempts: MAX_RETRIES + 1, initialDelay: 0.5, maxDelay: 4, httpStatusCodes: [500, 502, 503, 504] },
     },
   });
-  const stream = await gemini.models.generateContentStream({
-    model,
-    contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-    config: { systemInstruction: system, maxOutputTokens: 8192 },
-  });
+  const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+  const level = THINKING_LEVELS[THINKING];
+  const request = (withThinking: boolean) =>
+    gemini!.models.generateContentStream({
+      model,
+      contents,
+      config: { systemInstruction: system, maxOutputTokens: 8192, abortSignal: signal, ...(withThinking && level ? { thinkingConfig: { thinkingLevel: level } } : {}) },
+    });
+  let stream;
+  try {
+    stream = await request(true);
+  } catch (e) {
+    // A model that does not accept the thinking setting: ask again without it.
+    if (level && e instanceof ApiError && e.status === 400 && /thinking/i.test(e.message)) stream = await request(false);
+    else throw e;
+  }
   let finish: string | undefined;
   let blocked = false;
   for await (const chunk of stream) {
@@ -172,7 +188,7 @@ async function* streamGemini(model: string, system: string, messages: ChatMessag
   return 'end';
 }
 
-async function* streamClaude(model: string, system: string, messages: ChatMessage[]): AsyncGenerator<string, Stop> {
+async function* streamClaude(model: string, system: string, messages: ChatMessage[], signal: AbortSignal): AsyncGenerator<string, Stop> {
   claude ??= new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), maxRetries: MAX_RETRIES, timeout: 90_000 });
   const s = claude.beta.messages.stream({
     model,
@@ -183,7 +199,7 @@ async function* streamClaude(model: string, system: string, messages: ChatMessag
     cache_control: { type: 'ephemeral' },
     system,
     messages,
-  });
+  }, { signal });
   for await (const event of s) {
     if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') yield event.delta.text;
   }
@@ -235,26 +251,37 @@ export async function handler(req: Request): Promise<Response> {
   const stream = new ReadableStream({
     async start(controller) {
       const send = (o: unknown) => controller.enqueue(encoder.encode(JSON.stringify(o) + '\n'));
+      // Keep-alive while a model is thinking, so no proxy closes a silent connection.
+      const ping = setInterval(() => { try { send({ t: 'ping' }); } catch { /* closed */ } }, 5000);
+      const t0 = Date.now();
+      let firstTokenMs: number | null = null;
       let sentText = false;
+      const tried: string[] = [];
+      const finish = (o: unknown) => { clearInterval(ping); send(o); controller.close(); };
       for (let i = 0; i < chain.length; i++) {
         const { provider, model } = chain[i];
+        tried.push(model);
+        const abort = new AbortController();
+        // If this model has not started answering in time, give the next model a chance.
+        const timer = setTimeout(() => { if (!sentText) abort.abort(new Error('first-token timeout')); }, FIRST_TOKEN_MS);
         try {
-          const gen = provider === 'gemini' ? streamGemini(model, system, messages) : streamClaude(model, system, messages);
+          const gen = provider === 'gemini' ? streamGemini(model, system, messages, abort.signal) : streamClaude(model, system, messages, abort.signal);
           let r = await gen.next();
           while (!r.done) {
-            sentText = true;
+            if (!sentText) { sentText = true; firstTokenMs = Date.now() - t0; clearTimeout(timer); }
             send({ t: 'delta', v: r.value });
             r = await gen.next();
           }
-          send({ t: 'done', stop: r.value === 'refusal' ? 'refusal' : r.value === 'max_tokens' ? 'max_tokens' : 'end_turn', remaining, model });
-          controller.close();
+          clearTimeout(timer);
+          console.log(`lock-ai: ${model} first word ${firstTokenMs}ms, total ${Date.now() - t0}ms`);
+          finish({ t: 'done', stop: r.value === 'refusal' ? 'refusal' : r.value === 'max_tokens' ? 'max_tokens' : 'end_turn', remaining, model, firstTokenMs, totalMs: Date.now() - t0, tried });
           return;
         } catch (e) {
-          console.error(`lock-ai: ${provider}/${model} failed: ${describeError(e)}`);
+          clearTimeout(timer);
+          console.error(`lock-ai: ${provider}/${model} failed after ${Date.now() - t0}ms: ${abort.signal.aborted ? 'no answer in time' : describeError(e)}`);
           // Before any text: move on to the next model. After text: stop, or the answer would restart mid-sentence.
           if (!sentText && i + 1 < chain.length) continue;
-          send({ t: 'error', code: sentText ? 'interrupted' : 'unavailable' });
-          controller.close();
+          finish({ t: 'error', code: sentText ? 'interrupted' : 'unavailable', tried });
           return;
         }
       }
