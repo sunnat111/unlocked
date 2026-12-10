@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useI18n } from '@/components/I18nProvider';
 import { QuestionView } from './QuestionView';
 import { ReasonPicker } from './ReasonPicker';
+import { LockAiHelp } from '@/components/ai/LockAiHelp';
 import { isCorrect, type Difficulty } from '@/data/questions';
 import { useBank } from '@/lib/bank';
 import { skills, skillsBySection, type Section, type SkillId } from '@/data/skills';
@@ -72,6 +73,7 @@ export function Practice() {
         </div>
         <section className="panel">
           <QuestionView key={q.id} q={q} layout={q.passage ? 'split' : 'stack'} response={run.resp} onChange={(r) => !run.checked && setRun({ ...run, resp: r })} reveal={run.checked} disabled={run.checked} />
+          <LockAiHelp key={q.id} questionId={q.id} answered={run.checked} studentAnswer={run.resp} />
           {run.checked && (
             <div className={`feedback ${correct ? 'is-ok' : 'is-bad'}`}>
               <p className="feedback-title">{correct ? `✓ ${t.app.common.correct}` : `✕ ${t.app.common.incorrect}`}</p>

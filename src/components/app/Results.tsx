@@ -7,6 +7,7 @@ import { confetti } from '@/lib/confetti';
 import { useI18n } from '@/components/I18nProvider';
 import { AccBar } from './Bars';
 import { Passage } from './QuestionView';
+import { LockAiHelp } from '@/components/ai/LockAiHelp';
 import { answerLabel } from '@/data/questions';
 import { useBank } from '@/lib/bank';
 import { fmt } from '@/lib/i18n';
@@ -85,6 +86,7 @@ export function Results() {
                   <p><b>{r.yours}:</b> {show(q.id, it.response)}</p>
                   <p><b>{r.correctAns}:</b> {answerLabel(q)}</p>
                   <p className="ri-exp"><b>{r.explanation}:</b> {q.explanation}</p>
+                  <LockAiHelp questionId={q.id} answered studentAnswer={it.response} />
                 </div>
               </details>
             );

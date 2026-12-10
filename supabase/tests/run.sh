@@ -5,10 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DB=unlocked_test_$$
 psql -q -v ON_ERROR_STOP=1 -d postgres -c "create database $DB"
-trap 'psql -q -d postgres -c "drop database if exists $DB" >/dev/null; psql -q -d postgres -c "drop role if exists anon; drop role if exists authenticated" >/dev/null 2>&1 || true' EXIT
+trap 'psql -q -d postgres -c "drop database if exists $DB" >/dev/null; psql -q -d postgres -c "drop role if exists anon; drop role if exists authenticated; drop role if exists service_role" >/dev/null 2>&1 || true' EXIT
 P="psql -q -v ON_ERROR_STOP=1 -d $DB"
 $P -c "do \$\$ begin create role anon nologin; exception when duplicate_object then null; end \$\$;" \
-   -c "do \$\$ begin create role authenticated nologin; exception when duplicate_object then null; end \$\$;"
+   -c "do \$\$ begin create role authenticated nologin; exception when duplicate_object then null; end \$\$;" \
+   -c "do \$\$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end \$\$;"
 sed '/^create role/d' tests/00_stub_supabase_auth.sql | $P
 $P -f schema.sql 2>/dev/null
 $P -f seed.sql

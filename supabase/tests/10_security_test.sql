@@ -67,3 +67,31 @@ delete from public.questions where id='draft1';
 select pg_temp.expect('admin can delete', (select count(*) from public.questions where id='draft1') = 0);
 select pg_temp.expect('updated_at trigger fired', (select updated_at > created_at from public.questions where id='rw01'));
 commit;
+
+-- Lock AI quota: only the Edge Function (service_role) may count usage; the limit holds
+do $$ begin
+  set local role anon;
+  begin perform public.ai_take_quota('x', 3); raise notice 'FAIL anon cannot use AI quota function';
+  exception when insufficient_privilege then raise notice 'PASS anon cannot use AI quota function'; end;
+end $$;
+do $$ begin
+  set local role authenticated;
+  begin perform public.ai_take_quota('x', 3); raise notice 'FAIL students cannot use AI quota function';
+  exception when insufficient_privilege then raise notice 'PASS students cannot use AI quota function'; end;
+end $$;
+do $$
+declare a int; b int; c int; d int;
+begin
+  set local role service_role;
+  a := public.ai_take_quota('visitor-1', 3); b := public.ai_take_quota('visitor-1', 3);
+  c := public.ai_take_quota('visitor-1', 3); d := public.ai_take_quota('visitor-1', 3);
+  if a = 2 and b = 1 and c = 0 and d = -1 then raise notice 'PASS daily AI limit counts down and blocks at the limit';
+  else raise notice 'FAIL daily AI limit (got % % % %)', a, b, c, d; end if;
+  if public.ai_take_quota('visitor-2', 3) = 2 then raise notice 'PASS AI limit is per visitor';
+  else raise notice 'FAIL AI limit is per visitor'; end if;
+end $$;
+do $$ begin
+  set local role anon;
+  begin perform 1 from public.ai_usage; raise notice 'FAIL anon cannot read AI usage';
+  exception when insufficient_privilege then raise notice 'PASS anon cannot read AI usage'; end;
+end $$;

@@ -9,7 +9,7 @@ export function Calculator({ title, onClose }: { title: string; onClose: () => v
   const [out, setOut] = useState<string>('');
   const [history, setHistory] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => { input.current?.focus(); }, []);
   const run = () => {
     try {
       const v = formatResult(evaluate(expr));

@@ -35,6 +35,11 @@ Student progress is stored in `localStorage` (`src/lib/store.ts`). The store is 
 - Security lives in the database (row-level security, `supabase/schema.sql`): anyone can read *published* questions, and only admins can write. Drafts are never sent to students.
 - The app caches questions in the browser and falls back to the built-in bank, so it keeps working offline or before the database is connected.
 
+### Lock AI tutor (Claude)
+- An **"Ask Lock AI"** chat on the homepage and in the app, **Hint** / **Explain** inside practice, results and the mistake journal, and **locked** during timed tests.
+- Runs through a Supabase Edge Function (`supabase/functions/lock-ai`) so the Claude API key never reaches the browser. It has retries, a backup model, refusal fallback, a daily limit per visitor and graceful fallback to written explanations.
+- Off until configured. Setup, costs and monitoring are in **[docs/LOCK_AI.md](docs/LOCK_AI.md)**.
+
 ### Content
 - 56 **original** starter questions (28 Reading & Writing, 28 Math) in `src/data/questions.ts` (also as `supabase/seed.sql`, regenerate with `npm run db:seed`), tagged by official domain and skill (`src/data/skills.ts`) and by difficulty 1–3. They are not College Board material.
 - The diagnostic definition is in `src/data/tests.ts`.
@@ -97,7 +102,9 @@ src/
   i18n/                   en.ts (source of truth for keys), uz.ts, ru.ts
   lib/                    config, i18n, store, bank (DB questions), supabase, adminData, scoring, calc, dates, seo
 supabase/                 schema.sql, seed.sql, tests/ (PostgreSQL)
+supabase/functions/lock-ai/  Lock AI Edge Function (Deno, Claude API)
 docs/DATABASE.md          database setup guide
+docs/LOCK_AI.md           AI tutor setup guide
   styles/                 tokens.css, globals.css, site.css, app.css
 scripts/check.mts         npm test
 ```

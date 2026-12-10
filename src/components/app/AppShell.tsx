@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { LogoMark } from '@/components/Logo';
 import { useI18n } from '@/components/I18nProvider';
 import { localeLabels, locales } from '@/lib/i18n';
+import { LockAiFab } from '@/components/ai/LockAiFab';
 
 const icons: Record<string, string> = {
   dashboard: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
@@ -51,6 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="app-main" id="main"><div key={pathname} className="page-in">{children}</div></main>
+      <LockAiFab inApp />
       <nav className="app-tabs" aria-label="App">
         {items.map((i) => (
           <Link key={i.key} href={i.href} aria-current={isActive(i.href) ? 'page' : undefined}>

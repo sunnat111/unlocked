@@ -8,7 +8,7 @@ import { isNewYearSeason, newYearNumber } from '@/lib/config';
 /** True only in the browser during the New Year season (no hydration mismatch). */
 export function useNewYear() {
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(isNewYearSeason()), []);
+  useEffect(() => { setOn(isNewYearSeason()); }, []);
   return on;
 }
 

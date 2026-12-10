@@ -12,6 +12,7 @@ import { ScoreSimulator } from '@/components/site/ScoreSimulator';
 import { Pricing } from '@/components/site/Pricing';
 import { NewYearBadge } from '@/components/fx/season';
 import { CountUp } from '@/components/fx/CountUp';
+import { LockAiFab } from '@/components/ai/LockAiFab';
 import { getDict, type Locale } from '@/lib/i18n';
 import { pageMeta } from '@/lib/seo';
 import { SITE_URL, site, pricing } from '@/lib/config';
@@ -234,6 +235,7 @@ export default async function Home({ params }: Props) {
         </section>
       </main>
       <Footer />
+      <LockAiFab />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <noscript><style>{'.reveal{opacity:1!important;transform:none!important}'}</style></noscript>
     </>

@@ -119,3 +119,50 @@ grant select on public.questions to anon, authenticated;
 grant insert, update, delete on public.questions to authenticated;
 grant select on public.admins to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
+
+-- ───────── Lock AI usage limits ─────────
+-- One row per visitor (hashed IP, never the raw address) per day. Only the lock-ai
+-- Edge Function (service role) can touch it: no policies, and RLS is on.
+create table if not exists public.ai_usage (
+  key   text not null,
+  day   date not null default current_date,
+  count integer not null default 0,
+  primary key (key, day)
+);
+alter table public.ai_usage enable row level security;
+
+-- Atomically count one AI message. Returns how many are left today, or -1 when the limit is reached.
+create or replace function public.ai_take_quota(p_key text, p_limit integer)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  used integer;
+begin
+  insert into public.ai_usage as u (key, day, count)
+  values (p_key, current_date, 1)
+  on conflict (key, day) do update set count = u.count + 1
+  returning u.count into used;
+  if used > p_limit then
+    return -1;
+  end if;
+  return p_limit - used;
+end;
+$$;
+
+revoke all on function public.ai_take_quota(text, integer) from public;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then revoke all on function public.ai_take_quota(text, integer) from anon; end if;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then revoke all on function public.ai_take_quota(text, integer) from authenticated; end if;
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.ai_take_quota(text, integer) to service_role;
+    grant usage on schema public to service_role;
+    grant select on public.questions to service_role;  -- Lock AI reads published questions
+    grant select, insert, update on public.ai_usage to service_role;
+  end if;
+end $$;
+
+-- Old usage rows are not needed; delete anything older than 30 days whenever you like:
+--   delete from public.ai_usage where day < current_date - 30;

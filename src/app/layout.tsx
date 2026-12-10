@@ -5,6 +5,7 @@ import '@/styles/globals.css';
 import '@/styles/site.css';
 import '@/styles/app.css';
 import '@/styles/motion.css';
+import '@/styles/ai.css';
 import { SITE_URL } from '@/lib/config';
 
 export const metadata: Metadata = {

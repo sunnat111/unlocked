@@ -79,7 +79,7 @@ export function loadBank(force = false) {
 export const getBank = () => bank;
 
 export function useBank(): Bank {
-  useEffect(() => loadBank(), []);
+  useEffect(() => { loadBank(); }, []);
   return useSyncExternalStore(
     (l) => { listeners.add(l); return () => listeners.delete(l); },
     () => bank,

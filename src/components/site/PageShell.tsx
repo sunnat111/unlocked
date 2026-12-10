@@ -1,6 +1,7 @@
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { HeroGlow } from './HeroGlow';
+import { LockAiFab } from '@/components/ai/LockAiFab';
 
 export function PageShell({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
@@ -20,6 +21,7 @@ export function PageShell({ eyebrow, title, intro, children }: { eyebrow: string
         </section>
       </main>
       <Footer />
+      <LockAiFab />
     </>
   );
 }

@@ -10,7 +10,7 @@ export function DateList() {
   const { locale, t } = useI18n();
   const d = t.dates;
   const [now, setNow] = useState<number | null>(null);
-  useEffect(() => setNow(Date.now()), []);
+  useEffect(() => { setNow(Date.now()); }, []);
   const f = (x: string, long = true) => formatDate(x, locale, { short: !long });
   const dayMs = 86400000;
   const list = satDates.filter((x) => now === null || new Date(x.date + 'T23:59:59').getTime() >= now);

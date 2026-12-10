@@ -35,6 +35,8 @@ jobs:
           # PostgreSQL (Supabase). Repository variables; see docs/DATABASE.md. Empty = built-in questions only.
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          # Lock AI tutor: set the repository variable LOCK_AI to "on" after the function is deployed (docs/LOCK_AI.md).
+          NEXT_PUBLIC_LOCK_AI: ${{ vars.LOCK_AI }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useI18n } from '@/components/I18nProvider';
 import { QuestionView } from './QuestionView';
 import { ReasonPicker } from './ReasonPicker';
+import { LockAiHelp } from '@/components/ai/LockAiHelp';
 import { isCorrect } from '@/data/questions';
 import { useBank } from '@/lib/bank';
 import { skills } from '@/data/skills';
@@ -43,6 +44,7 @@ function MistakeItem({ m }: { m: Mistake }) {
           )}
         </div>
       )}
+      <LockAiHelp key={checked === null ? 'saved' : 'retry'} questionId={q.id} answered studentAnswer={checked !== null ? resp : m.response} />
       <div className="btn-row">
         {!open && <button className="btn btn-ink btn-sm" onClick={() => setOpen(true)}>{mt.retry}</button>}
         {open && checked === null && (
