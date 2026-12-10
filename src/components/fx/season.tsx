@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { Snow } from './Snow';
 import { useI18n } from '@/components/I18nProvider';
 import { fmt } from '@/lib/i18n';
 import { isNewYearSeason, newYearNumber } from '@/lib/config';
@@ -12,14 +14,17 @@ export function useNewYear() {
   return on;
 }
 
-/** Marks <html data-season="newyear"> so CSS can add garlands and festive accents. */
+/** Marks <html data-season="newyear"> (garlands, Santa hat) and adds light snow over the whole page. */
 export function SeasonRoot() {
   const on = useNewYear();
+  const pathname = usePathname() || '';
+  // No snow over timed tests or the admin editor: those need full focus.
+  const quiet = /\/app\/test\/?$/.test(pathname) || /\/admin\/?$/.test(pathname);
   useEffect(() => {
     if (on) document.documentElement.dataset.season = 'newyear';
     else delete document.documentElement.dataset.season;
   }, [on]);
-  return null;
+  return on && !quiet ? <Snow page /> : null;
 }
 
 export function NewYearBadge({ href }: { href: string }) {

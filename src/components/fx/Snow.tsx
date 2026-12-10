@@ -1,8 +1,12 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-/** Gentle falling snow on a canvas that fills its positioned parent. Pauses offscreen / hidden tab. */
-export function Snow({ density = 1 }: { density?: number }) {
+/**
+ * Gentle falling snow. Default: fills its positioned parent (dark sections).
+ * `page`: a fixed layer over the whole page, lighter, with a soft outline so flakes show on white too.
+ * Pauses offscreen / in hidden tabs; off for visitors who prefer reduced motion.
+ */
+export function Snow({ density = 1, page = false }: { density?: number; page?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -27,7 +31,7 @@ export function Snow({ density = 1 }: { density?: number }) {
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(140, (w * h) / 11000) * density);
+      const n = Math.round(Math.min(page ? 70 : 140, (w * h) / (page ? 16000 : 11000)) * density);
       flakes = Array.from({ length: n }, () => make());
     };
     const frame = (t: number) => {
@@ -42,9 +46,15 @@ export function Snow({ density = 1 }: { density?: number }) {
         f.x += (f.vx + Math.sin(f.phase) * 14) * dt;
         if (f.y > h + 6 || f.x < -10 || f.x > w + 10) Object.assign(f, make(true));
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = f.gold ? `rgba(231,196,124,${f.a})` : `rgba(255,255,255,${f.a})`;
+        ctx.arc(f.x, f.y, page ? f.r + 0.6 : f.r, 0, Math.PI * 2);
+        ctx.fillStyle = f.gold ? `rgba(231,196,124,${f.a})` : `rgba(255,255,255,${page ? Math.max(0.75, f.a) : f.a})`;
+        if (page) {
+          // A faint navy edge makes white flakes visible on light sections.
+          ctx.shadowColor = 'rgba(44,66,113,0.45)';
+          ctx.shadowBlur = 3;
+        }
         ctx.fill();
+        if (page) ctx.shadowBlur = 0;
       }
     };
     resize();
@@ -53,6 +63,6 @@ export function Snow({ density = 1 }: { density?: number }) {
     io.observe(canvas);
     window.addEventListener('resize', resize);
     return () => { cancelAnimationFrame(raf); io.disconnect(); window.removeEventListener('resize', resize); };
-  }, [density]);
-  return <canvas ref={ref} className="snow-canvas" aria-hidden />;
+  }, [density, page]);
+  return <canvas ref={ref} className={page ? 'snow-page' : 'snow-canvas'} aria-hidden />;
 }

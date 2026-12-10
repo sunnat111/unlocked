@@ -134,3 +134,12 @@
   [data-season="newyear"] .site-header::after, [data-season="newyear"] .app-bar::after, [data-season="newyear"] .admin-bar::after { animation: none; }
   .btn-gold:hover::after { animation: none; }
 }
+
+/* Santa hat on the logo (New Year season only) */
+.logo-hat { display: none; }
+[data-season="newyear"] .logo-hat { display: inline; transform-box: fill-box; transform-origin: 30% 100%; animation: hat-wiggle 4s ease-in-out infinite; }
+@keyframes hat-wiggle { 0%, 80%, 100% { transform: rotate(0deg); } 86% { transform: rotate(-6deg); } 92% { transform: rotate(4deg); } }
+
+/* Page-wide snow layer */
+.snow-page { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+@media (prefers-reduced-motion: reduce) { [data-season="newyear"] .logo-hat { animation: none; } }
