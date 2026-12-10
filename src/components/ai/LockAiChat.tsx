@@ -117,7 +117,7 @@ function Chat({ mode, questionId, studentAnswer, autoPrompt, greeting, suggestio
         )}
         {visible.map((m, i) => (
           <div key={i} className={`ai-msg ${m.role === 'user' ? 'is-user' : 'is-ai'}`}>
-            {m.role === 'assistant' ? (m.content ? <AiText text={m.content} /> : <span className="ai-typing" aria-label={a.thinking}><i /><i /><i /></span>) : m.content}
+            {m.role === 'assistant' ? (m.content ? <AiText text={m.content} /> : <span className="ai-typing" role="status"><span className="ai-dots" aria-hidden><i /><i /><i /></span><span className="ai-typing-text">{a.thinking}</span></span>) : m.content}
           </div>
         ))}
         {error && (

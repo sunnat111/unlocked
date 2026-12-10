@@ -27,7 +27,7 @@
 //   LOCK_AI_ALLOWED_ORIGINS    comma-separated site origins allowed to call (default: GitHub Pages + localhost)
 //   LOCK_AI_MAX_RETRIES        retries per model for transient errors (default 2)
 //   LOCK_AI_GEMINI_THINKING    minimal | low | medium | high | default (default low — fast first word)
-//   LOCK_AI_FIRST_TOKEN_SECONDS  if a model has not started answering after this many seconds, try the next one (default 20)
+//   LOCK_AI_FIRST_TOKEN_SECONDS  if a model has not started answering after this many seconds, try the next one (default 12)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
 import { ApiError, GoogleGenAI, ThinkingLevel } from 'npm:@google/genai@3.6.1';
@@ -51,7 +51,7 @@ const DAILY_LIMIT = Number(env('LOCK_AI_DAILY_LIMIT', '40')) || 40;
 const MAX_RETRIES = Math.max(0, Number(env('LOCK_AI_MAX_RETRIES', '2')) || 0);
 const ALLOWED_ORIGINS = list('LOCK_AI_ALLOWED_ORIGINS', 'https://sunnat111.github.io,http://localhost:3000');
 const THINKING = env('LOCK_AI_GEMINI_THINKING', 'low').toLowerCase();
-const FIRST_TOKEN_MS = (Number(env('LOCK_AI_FIRST_TOKEN_SECONDS', '20')) || 20) * 1000;
+const FIRST_TOKEN_MS = (Number(env('LOCK_AI_FIRST_TOKEN_SECONDS', '12')) || 12) * 1000;
 const THINKING_LEVELS: Record<string, ThinkingLevel> = { minimal: ThinkingLevel.MINIMAL, low: ThinkingLevel.LOW, medium: ThinkingLevel.MEDIUM, high: ThinkingLevel.HIGH };
 
 const LANG: Record<string, string> = { uz: 'Uzbek (Latin script)', ru: 'Russian', en: 'English' };
