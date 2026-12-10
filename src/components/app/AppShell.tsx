@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="app-main" id="main">{children}</main>
+      <main className="app-main" id="main"><div key={pathname} className="page-in">{children}</div></main>
       <nav className="app-tabs" aria-label="App">
         {items.map((i) => (
           <Link key={i.key} href={i.href} aria-current={isActive(i.href) ? 'page' : undefined}>

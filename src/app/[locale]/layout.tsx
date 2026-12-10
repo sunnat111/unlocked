@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { I18nProvider } from '@/components/I18nProvider';
+import { SeasonRoot } from '@/components/fx/season';
 import { getDict, isLocale, locales } from '@/lib/i18n';
 
 export const dynamicParams = false;
@@ -15,6 +16,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   return (
     <I18nProvider locale={locale} dict={getDict(locale)}>
       <script dangerouslySetInnerHTML={{ __html: setLang }} />
+      <SeasonRoot />
       {children}
     </I18nProvider>
   );

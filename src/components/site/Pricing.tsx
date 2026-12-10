@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useI18n } from '@/components/I18nProvider';
 import { fmt } from '@/lib/i18n';
 import { formatSom, pricing, site } from '@/lib/config';
+import { Reveal } from './Reveal';
 
 export function Pricing() {
   const { locale, t } = useI18n();
@@ -20,7 +21,7 @@ export function Pricing() {
           <small>{p.save}</small>
         </button>
       </div>
-      <div className="price-grid">
+      <Reveal stagger className="price-grid">
         <article className="price-card">
           <h3 className="price-name">{p.free.name}</h3>
           <p className="price-amount">0 <span>{p.som} {p.forever}</span></p>
@@ -49,7 +50,7 @@ export function Pricing() {
           <ul className="price-list">{p.school.features.map((f) => <li key={f}>{f}</li>)}</ul>
           <a href={site.telegram} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-block">{p.school.cta} <span className="arrow" aria-hidden>→</span></a>
         </article>
-      </div>
+      </Reveal>
     </>
   );
 }

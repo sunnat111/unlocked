@@ -38,3 +38,17 @@ export function upcomingSatDates(now = new Date()) {
 export function formatSom(n: number) {
   return n.toLocaleString('en-US').replace(/,/g, ' ');
 }
+
+// Seasonal theme. 'auto' turns the New Year look on from Dec 1 to Jan 15 (checked in the
+// visitor's browser, so it switches off by itself without a redeploy). Use 'on' / 'off' to force.
+export const seasonalTheme: 'auto' | 'on' | 'off' = 'auto';
+
+export function isNewYearSeason(now = new Date()) {
+  if (seasonalTheme !== 'auto') return seasonalTheme === 'on';
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  return m === 12 || (m === 1 && d <= 15);
+}
+
+/** The year being celebrated: in December it is next year. */
+export const newYearNumber = (now = new Date()) => (now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear());

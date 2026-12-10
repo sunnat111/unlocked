@@ -51,10 +51,21 @@
   --header-h: 68px;
   --card-pad: clamp(20px, 3.2vw, 34px);
 
-  /* Radius */
+  /* Radius — soft, modern boxes */
   --r-pill: 999px;
-  --r-card: 0px;
-  --r-soft: 10px; /* app controls */
+  --r-card: 20px;   /* cards, panels */
+  --r-box: 14px;    /* boxes inside cards, tiles */
+  --r-input: 12px;  /* inputs, selects, small tiles */
+  --r-sm: 8px;
+  --r-soft: 10px;
+
+  /* Soft borders + elevation */
+  --line: #e3e6ec;
+  --line-strong: #cdd2dc;
+  --shadow-sm: 0 1px 2px rgba(12, 21, 41, 0.04), 0 2px 10px rgba(12, 21, 41, 0.05);
+  --shadow-md: 0 2px 6px rgba(12, 21, 41, 0.05), 0 14px 36px rgba(12, 21, 41, 0.09);
+  --shadow-lg: 0 4px 10px rgba(12, 21, 41, 0.06), 0 24px 60px rgba(12, 21, 41, 0.14);
+  --ring: 0 0 0 4px rgba(213, 161, 60, 0.28);
 
   /* Motion */
   --ease: cubic-bezier(0.19, 1, 0.22, 1);

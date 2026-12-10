@@ -21,6 +21,11 @@ const uz: Dict = {
     language: 'Til',
     home: 'Bosh sahifa',
   },
+  season: {
+    badge: 'Yangi {y}-yil muborak!',
+    line: 'Yangi yil — yangi ball. {y}-yilni bepul diagnostikadan boshlang.',
+    cta: '{y}-yil rejamni boshlash',
+  },
   hero: {
     eyebrow: 'Moslashuvchan Digital SAT tayyorgarligi · O‘zbekiston',
     title: ['Balingiz', 'ochiladi.'],

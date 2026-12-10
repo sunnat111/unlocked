@@ -19,6 +19,11 @@ const en = {
     language: 'Language',
     home: 'Home',
   },
+  season: {
+    badge: 'Happy New Year {y}!',
+    line: 'New year, new score — start {y} with a free diagnostic.',
+    cta: 'Start my {y} plan',
+  },
   hero: {
     eyebrow: 'Adaptive Digital SAT prep · Uzbekistan',
     title: ['Your score,', 'unlocked.'],

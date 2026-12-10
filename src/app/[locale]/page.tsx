@@ -10,6 +10,8 @@ import { MistakeCard } from '@/components/site/demos/MistakeCard';
 import { PlanCard } from '@/components/site/demos/PlanCard';
 import { ScoreSimulator } from '@/components/site/ScoreSimulator';
 import { Pricing } from '@/components/site/Pricing';
+import { NewYearBadge } from '@/components/fx/season';
+import { CountUp } from '@/components/fx/CountUp';
 import { getDict, type Locale } from '@/lib/i18n';
 import { pageMeta } from '@/lib/seo';
 import { SITE_URL, site, pricing } from '@/lib/config';
@@ -74,14 +76,15 @@ export default async function Home({ params }: Props) {
         <section className="hero tone-dark" id="top">
           <HeroGlow />
           <div className="shell hero-inner">
-            <p className="hero-pill">{t.hero.eyebrow}</p>
+            <NewYearBadge href={`/${locale}/app/test/`} />
+            <p className="hero-pill hero-in" style={{ ['--d' as string]: '0ms' }}>{t.hero.eyebrow}</p>
             <h1 className="display">
               {t.hero.title.map((l, i) => (
-                <span key={i} className={i === t.hero.title.length - 1 ? 'gold' : undefined}>{l}</span>
+                <span key={i} className={`hero-line${i === t.hero.title.length - 1 ? ' gold' : ''}`} style={{ ['--d' as string]: `${120 + i * 140}ms` }}>{l}</span>
               ))}
             </h1>
-            <p className="hero-lead">{t.hero.lead}</p>
-            <div className="hero-actions">
+            <p className="hero-lead hero-in" style={{ ['--d' as string]: '420ms' }}>{t.hero.lead}</p>
+            <div className="hero-actions hero-in" style={{ ['--d' as string]: '560ms' }}>
               <Link href={`/${locale}/app/test/`} className="btn btn-gold btn-lg">
                 {t.hero.cta1} <span className="arrow" aria-hidden>→</span>
               </Link>
@@ -89,7 +92,7 @@ export default async function Home({ params }: Props) {
                 {t.hero.cta2} <span aria-hidden>↓</span>
               </a>
             </div>
-            <ul className="ticks">
+            <ul className="ticks hero-in" style={{ ['--d' as string]: '700ms' }}>
               {t.hero.ticks.map((x) => (
                 <li key={x}>✓ {x}</li>
               ))}
@@ -110,15 +113,15 @@ export default async function Home({ params }: Props) {
               <p className="lead problem-p1">{t.problem.p1}</p>
               <p className="lead muted">{t.problem.p2}</p>
             </div>
-            <div className="stats">
+            <Reveal stagger className="stats">
               {t.problem.stats.map((s) => (
                 <div className="stat" key={s.label}>
                   <p className="caption">{s.label}</p>
-                  <p className="stat-value">{s.value}</p>
+                  <p className="stat-value"><CountUp value={Number(s.value)} /></p>
                   <p className="stat-note">{s.note}</p>
                 </div>
               ))}
-            </div>
+            </Reveal>
           </div>
         </section>
 
@@ -128,7 +131,8 @@ export default async function Home({ params }: Props) {
             <Eyebrow n={2}>{t.keys.eyebrow}</Eyebrow>
             <Reveal as="h2" className="h2 keys-title">{t.keys.title}</Reveal>
             {keys.map(({ id, k, demo }, i) => (
-              <article className="feature" id={id} key={id}>
+              <Reveal as="article" className="feature" key={id}>
+                <span id={id} className="anchor" />
                 <header className="feature-head">
                   <p className="caption"><b className="gold">{String(i + 1).padStart(2, '0')}</b> / {k.tag}</p>
                   <h3 className="feature-title">{k.title}</h3>
@@ -138,7 +142,7 @@ export default async function Home({ params }: Props) {
                   <p className="feature-text">{k.body}</p>
                   {demo}
                 </div>
-              </article>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -153,7 +157,7 @@ export default async function Home({ params }: Props) {
               ))}
             </Reveal>
             <p className="lead muted method-body">{t.method.body}</p>
-            <ol className="method-grid">
+            <Reveal as="ol" stagger className="method-grid">
               {t.method.steps.map((s, i) => (
                 <li className="method-step" key={s.title}>
                   <div className="method-step-top">
@@ -164,7 +168,7 @@ export default async function Home({ params }: Props) {
                   <p>{s.body}</p>
                 </li>
               ))}
-            </ol>
+            </Reveal>
           </div>
         </section>
 
@@ -198,7 +202,7 @@ export default async function Home({ params }: Props) {
               <Eyebrow n={6}>{t.faq.eyebrow}</Eyebrow>
               <Reveal as="h2" className="h2">{t.faq.title}</Reveal>
             </div>
-            <div className="accordion">
+            <Reveal stagger className="accordion">
               {t.faq.items.map((f, i) => (
                 <details key={f.q} open={i === 0}>
                   <summary>
@@ -208,7 +212,7 @@ export default async function Home({ params }: Props) {
                   <p>{f.a}</p>
                 </details>
               ))}
-            </div>
+            </Reveal>
           </div>
         </section>
 

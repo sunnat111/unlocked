@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-export function Reveal({ children, as: Tag = 'div', className = '', delay = 0 }: { children: React.ReactNode; as?: React.ElementType; className?: string; delay?: number }) {
+export function Reveal({ children, as: Tag = 'div', className = '', delay = 0, stagger = false }: { children: React.ReactNode; as?: React.ElementType; className?: string; delay?: number; stagger?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -13,5 +13,5 @@ export function Reveal({ children, as: Tag = 'div', className = '', delay = 0 }:
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <Tag ref={ref} className={`reveal ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>{children}</Tag>;
+  return <Tag ref={ref} className={`${stagger ? 'stagger' : 'reveal'} ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>{children}</Tag>;
 }

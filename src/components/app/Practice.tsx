@@ -8,6 +8,7 @@ import { isCorrect, type Difficulty } from '@/data/questions';
 import { useBank } from '@/lib/bank';
 import { skills, skillsBySection, type Section, type SkillId } from '@/data/skills';
 import { fmt } from '@/lib/i18n';
+import { confetti } from '@/lib/confetti';
 import { actions, useStore, type Response } from '@/lib/store';
 
 function shuffle<T>(a: T[]) {
@@ -87,6 +88,7 @@ export function Practice() {
                   const ok = isCorrect(q, run.resp);
                   actions.record(q.id, run.resp, ok, 'practice');
                   setRun({ ...run, checked: true, score: run.score + (ok ? 1 : 0) });
+                  if (run.i + 1 === run.qids.length && (run.score + (ok ? 1 : 0)) / run.qids.length >= 0.8) confetti();
                 }}
               >
                 {p.check}

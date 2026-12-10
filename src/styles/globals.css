@@ -80,12 +80,13 @@ img, svg { display: block; max-width: 100%; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid currentColor; border-radius: var(--r-pill); padding: 4px 11px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; line-height: 1.3; white-space: nowrap; }
 .chip-gold { color: var(--night); background: var(--brand-gold); border-color: var(--brand-gold); }
 .toggle-group { display: inline-flex; flex-wrap: wrap; gap: 10px; }
-.toggle { border: 1px solid var(--ink); border-radius: var(--r-pill); padding: 9px 22px; font-size: 13px; transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease); }
+.toggle { border: 1px solid var(--line-strong); background: #fff; border-radius: var(--r-pill); padding: 9px 22px; font-size: 13px; transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease); }
 .toggle[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .toggle:hover:not([aria-pressed="true"]) { background: rgba(20, 33, 61, 0.06); }
 .tone-dark .toggle { border-color: var(--line-dark-strong); }
 .tone-dark .toggle[aria-pressed="true"] { background: #fff; color: var(--night); }
-.segmented { display: inline-flex; padding: 4px; border: 1px solid var(--ink); border-radius: var(--r-pill); gap: 4px; }
+.segmented { display: inline-flex; padding: 4px; border: 1px solid var(--line); background: #eef0f4; border-radius: var(--r-pill); gap: 4px; }
+.segmented button:not([aria-pressed="true"]):hover { background: rgba(255, 255, 255, 0.7); }
 .segmented button { border-radius: var(--r-pill); padding: 9px 20px; font-size: 14px; transition: background-color var(--t-micro) var(--ease), color var(--t-micro) var(--ease); }
 .segmented button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .segmented small { font-size: 11px; opacity: 0.75; margin-left: 6px; }
@@ -108,3 +109,7 @@ img, svg { display: block; max-width: 100%; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* Shared input look: rounded, soft border, gold focus ring */
+input:not([type="range"]):not([type="radio"]):not([type="checkbox"]):not([type="file"]), select, textarea { transition: border-color var(--t-micro) var(--ease), box-shadow var(--t-micro) var(--ease); }
+input:not([type="range"]):not([type="radio"]):not([type="checkbox"]):focus, select:focus, textarea:focus { outline: none; border-color: var(--brand-navy) !important; box-shadow: var(--ring); }

@@ -1,9 +1,12 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { Snow } from '@/components/fx/Snow';
+import { useNewYear } from '@/components/fx/season';
 
 /** Slow drifting navy + gold glow behind the hero. Pauses offscreen; static frame for reduced motion. */
 export function HeroGlow() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const newYear = useNewYear();
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -55,6 +58,7 @@ export function HeroGlow() {
     <>
       <canvas ref={ref} className="glow-canvas" aria-hidden />
       <div className="glow-vignette" aria-hidden />
+      {newYear && <Snow />}
     </>
   );
 }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useI18n } from '@/components/I18nProvider';
 import { Onboarding } from './Onboarding';
+import { CountUp } from '@/components/fx/CountUp';
 import { AccBar } from './Bars';
 import { fmt } from '@/lib/i18n';
 import { useBank } from '@/lib/bank';
@@ -50,7 +51,7 @@ export function Dashboard() {
         <section className="panel panel-dark dash-count">
           {days !== null ? (
             <>
-              <p className="dash-big">{days}</p>
+              <p className="dash-big"><CountUp value={days} /></p>
               <p>{d.daysLeft}</p>
               <p className="caption">{examLabel}</p>
             </>
@@ -63,7 +64,7 @@ export function Dashboard() {
           <p className="caption">{d.latest}</p>
           {latest ? (
             <>
-              <p className="dash-big">{latest.total}</p>
+              <p className="dash-big"><CountUp value={latest.total} /></p>
               <p className="muted">{latest.low}–{latest.high}</p>
             </>
           ) : (

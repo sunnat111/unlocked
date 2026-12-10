@@ -1,6 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
+import { CountUp } from '@/components/fx/CountUp';
+import { confetti } from '@/lib/confetti';
 import { useI18n } from '@/components/I18nProvider';
 import { AccBar } from './Bars';
 import { Passage } from './QuestionView';
@@ -16,6 +19,9 @@ export function Results() {
   const params = useSearchParams();
   const [st, hydrated] = useStore();
   const { byId: questionById } = useBank();
+  const id0 = params.get('id');
+  const fresh = hydrated && st.results.some((x) => x.id === id0 && Date.now() - x.at < 60000);
+  useEffect(() => { if (fresh) confetti({ y: 0.3 }); }, [fresh]);
   if (!hydrated) return <div className="app-wrap"><div className="panel skeleton" /></div>;
   const id = params.get('id');
   const res = (id ? st.results.find((x) => x.id === id) : undefined) || st.results[st.results.length - 1];
@@ -37,7 +43,7 @@ export function Results() {
       <h1 className="app-h1">{r.title}</h1>
       <div className="res-grid">
         <section className="panel panel-dark res-total">
-          <p className="res-big">{res.total}</p>
+          <p className="res-big"><CountUp value={res.total} /></p>
           <p className="muted">{fmt(r.range, { a: res.low, b: res.high })}</p>
         </section>
         {res.sections.map((s) => (

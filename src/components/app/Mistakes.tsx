@@ -8,6 +8,7 @@ import { isCorrect } from '@/data/questions';
 import { useBank } from '@/lib/bank';
 import { skills } from '@/data/skills';
 import { fmt } from '@/lib/i18n';
+import { confetti } from '@/lib/confetti';
 import { formatDate } from '@/lib/dates';
 import { actions, useStore, type Mistake, type Response } from '@/lib/store';
 
@@ -51,6 +52,7 @@ function MistakeItem({ m }: { m: Mistake }) {
             onClick={() => {
               const ok = isCorrect(q, resp);
               setChecked(ok);
+              if (ok) confetti({ count: 90 });
               actions.record(q.id, resp, ok, 'retry');
             }}
           >

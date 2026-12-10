@@ -47,6 +47,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const swap = (l: string) => pathname.replace(/^\/(uz|ru|en)(?=\/|$)/, `/${l}`);
 
   return (
+    <>
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="shell site-header-inner">
         <Link href={home} className="site-logo" aria-label="Unlocked SAT — home">
@@ -75,8 +76,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </button>
         </div>
       </div>
+    </header>
 
-      <div id="drawer" className={`drawer${open ? ' is-open' : ''}`} hidden={!open} role="dialog" aria-modal="true" aria-label={t.nav.menu}>
+      <div id="drawer" className={`drawer${open ? ' is-open' : ''}`} inert={!open} aria-hidden={!open} role="dialog" aria-modal="true" aria-label={t.nav.menu}>
         <div className="drawer-top">
           <Logo />
           <button className="drawer-close" onClick={() => setOpen(false)}>
@@ -104,6 +106,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
         </div>
       </div>
-    </header>
+    </>
   );
 }
