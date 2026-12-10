@@ -48,6 +48,10 @@ const uz: Dict = {
     remaining: 'Bugun {n} ta xabar qoldi',
     locked: 'Lock AI',
     lockedBody: 'Haqiqiy SAT kabi vaqtli modullarda yopiq. Lock AI natijalaringizda ochiladi.',
+    ageTitle: 'Lock AI 18 yosh va undan katta o‘quvchilar uchun',
+    ageBody: 'Lock AI Google’ning Gemini sun’iy intellektidan foydalanadi, Google esa undan faqat 18 yoshdan oshganlarga ruxsat beradi. Xabarlar Google tomonidan AI’ni yaxshilash uchun ko‘rib chiqilishi mumkin, shuning uchun shaxsiy ma’lumotlarni hech qachon yozmang.',
+    ageConfirm: 'Men 18 yoshdaman yoki kattaman',
+    privacy: 'Shaxsiy ma’lumotlarni yozmang.',
     disclaimer: 'AI xato qilishi mumkin. Muhim javoblarni tekshiring.',
   },
   season: {

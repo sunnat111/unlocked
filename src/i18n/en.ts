@@ -46,6 +46,10 @@ const en = {
     remaining: '{n} messages left today',
     locked: 'Lock AI',
     lockedBody: 'Locked during timed modules, just like the real SAT. Lock AI unlocks in your results.',
+    ageTitle: 'Lock AI is for students 18 or older',
+    ageBody: 'Lock AI uses Google’s Gemini AI, which Google allows only for people aged 18 and over. Messages may be reviewed by Google to improve its AI, so never share personal information.',
+    ageConfirm: 'I am 18 or older',
+    privacy: 'Don’t share personal information.',
     disclaimer: 'AI can make mistakes. Check important answers.',
   },
   season: {

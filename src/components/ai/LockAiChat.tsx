@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/I18nProvider';
 import { fmt } from '@/lib/i18n';
-import { askLockAi, type AiErrorCode, type AiMessage, type AiMode } from '@/lib/lockAi';
+import { ageConfirmed, askLockAi, confirmAge, type AiErrorCode, type AiMessage, type AiMode } from '@/lib/lockAi';
 import { AiText } from './AiText';
 
 export function LockAiIcon({ size = 18 }: { size?: number }) {
@@ -26,7 +26,28 @@ type Props = {
   compact?: boolean;
 };
 
-export function LockAiChat({ mode, questionId, studentAnswer, autoPrompt, greeting, suggestions, compact }: Props) {
+/** Shown once before the first use: Gemini's terms allow only users aged 18+. */
+function AgeGate({ onOk }: { onOk: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="ai-age" role="group" aria-label={t.ai.ageTitle}>
+      <span className="ai-badge"><LockAiIcon size={20} /></span>
+      <b>{t.ai.ageTitle}</b>
+      <p>{t.ai.ageBody}</p>
+      <button className="btn btn-ink btn-sm" onClick={() => { confirmAge(); onOk(); }}>{t.ai.ageConfirm}</button>
+    </div>
+  );
+}
+
+export function LockAiChat(props: Props) {
+  const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => { setOk(ageConfirmed()); }, []);
+  if (ok === null) return null;
+  if (!ok) return <AgeGate onOk={() => setOk(true)} />;
+  return <Chat {...props} />;
+}
+
+function Chat({ mode, questionId, studentAnswer, autoPrompt, greeting, suggestions, compact }: Props) {
   const { locale, t } = useI18n();
   const a = t.ai;
   const [messages, setMessages] = useState<AiMessage[]>([]);
@@ -113,7 +134,7 @@ export function LockAiChat({ mode, questionId, studentAnswer, autoPrompt, greeti
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path d="M4 12l16-8-6 16-2.5-6.5z" fill="currentColor" /></svg>
         </button>
       </form>
-      <p className="ai-foot">{remaining !== null && remaining >= 0 ? fmt(a.remaining, { n: remaining }) + ' · ' : ''}{a.disclaimer}</p>
+      <p className="ai-foot">{remaining !== null && remaining >= 0 ? fmt(a.remaining, { n: remaining }) + ' · ' : ''}{a.privacy} {a.disclaimer}</p>
     </div>
   );
 }

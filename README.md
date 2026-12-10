@@ -35,9 +35,10 @@ Student progress is stored in `localStorage` (`src/lib/store.ts`). The store is 
 - Security lives in the database (row-level security, `supabase/schema.sql`): anyone can read *published* questions, and only admins can write. Drafts are never sent to students.
 - The app caches questions in the browser and falls back to the built-in bank, so it keeps working offline or before the database is connected.
 
-### Lock AI tutor (Claude)
+### Lock AI tutor (Gemini free tier, optional Claude backup)
 - An **"Ask Lock AI"** chat on the homepage and in the app, **Hint** / **Explain** inside practice, results and the mistake journal, and **locked** during timed tests.
-- Runs through a Supabase Edge Function (`supabase/functions/lock-ai`) so the Claude API key never reaches the browser. It has retries, a backup model, refusal fallback, a daily limit per visitor and graceful fallback to written explanations.
+- Runs through a Supabase Edge Function (`supabase/functions/lock-ai`) so API keys never reach the browser. It tries a chain of models (two free Gemini models, then Claude if you add a key), with retries, a daily limit per visitor and graceful fallback to written explanations.
+- Google's Gemini terms are 18+ only and the free tier may use messages for training, so the site asks for an 18+ confirmation and warns not to share personal data. See the guide.
 - Off until configured. Setup, costs and monitoring are in **[docs/LOCK_AI.md](docs/LOCK_AI.md)**.
 
 ### Content
@@ -102,7 +103,7 @@ src/
   i18n/                   en.ts (source of truth for keys), uz.ts, ru.ts
   lib/                    config, i18n, store, bank (DB questions), supabase, adminData, scoring, calc, dates, seo
 supabase/                 schema.sql, seed.sql, tests/ (PostgreSQL)
-supabase/functions/lock-ai/  Lock AI Edge Function (Deno, Claude API)
+supabase/functions/lock-ai/  Lock AI Edge Function (Deno; Gemini + optional Claude)
 docs/DATABASE.md          database setup guide
 docs/LOCK_AI.md           AI tutor setup guide
   styles/                 tokens.css, globals.css, site.css, app.css

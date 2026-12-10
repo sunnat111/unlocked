@@ -4,6 +4,16 @@
 import { dbEnabled } from './supabase';
 
 export const lockAiEnabled = dbEnabled && process.env.NEXT_PUBLIC_LOCK_AI === 'on';
+/** Gemini's terms require users to be 18+. On unless NEXT_PUBLIC_LOCK_AI_AGE_GATE=off. */
+export const ageGateEnabled = process.env.NEXT_PUBLIC_LOCK_AI_AGE_GATE !== 'off';
+const AGE_KEY = 'unlocked.ai.adult';
+export function ageConfirmed() {
+  if (!ageGateEnabled) return true;
+  try { return localStorage.getItem(AGE_KEY) === 'yes'; } catch { return false; }
+}
+export function confirmAge() {
+  try { localStorage.setItem(AGE_KEY, 'yes'); } catch { /* private mode: ask again next time */ }
+}
 
 const FN_URL = process.env.NEXT_PUBLIC_LOCK_AI_URL || `${(process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '')}/functions/v1/lock-ai`;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';

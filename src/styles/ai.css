@@ -84,3 +84,7 @@
 /* Leave room so the floating Lock AI button never covers the end of a page */
 .app-main { padding-bottom: 110px; }
 @media (max-width: 860px) { .app-main { padding-bottom: 170px; } }
+.ai-age { margin: 16px; padding: 18px; border-radius: 18px; border: 1px solid rgba(213, 161, 60, 0.4); background: #fffaf0; display: grid; gap: 10px; justify-items: start; font-size: 14px; line-height: 1.5; animation: ai-in 0.35s var(--ease) both; }
+.ai-age b { font-size: 16px; }
+.ai-age p { margin: 0; color: var(--ink-2); }
+.ai-inline .ai-age { margin: 4px 0 0; }

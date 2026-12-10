@@ -1,26 +1,34 @@
 // Lock AI — Unlocked SAT's AI tutor (Supabase Edge Function, Deno).
 //
-// The browser never sees the Claude API key: the site calls this function, the function
-// calls Claude. Setup: docs/LOCK_AI.md.
+// The browser never sees an API key: the site calls this function, the function calls the AI.
+// Setup: docs/LOCK_AI.md.
 //
-// Reliability, in order:
-//   1. The Anthropic SDK retries timeouts, 429s and 5xx/overloaded errors (LOCK_AI_MAX_RETRIES).
-//   2. Server-side refusal fallback (`fallbacks: "default"`) re-runs a declined request on a fallback model.
-//   3. If the main model still fails before any text was sent, the request is retried on
-//      LOCK_AI_BACKUP_MODEL.
-//   4. Each visitor has a daily message limit (LOCK_AI_DAILY_LIMIT), so the budget cannot be drained.
-//   5. Errors come back as clear codes; the site then shows the built-in explanation instead.
+// Providers are tried in order until one answers (LOCK_AI_PROVIDER_ORDER, default "gemini,claude"):
+//   gemini  — Google Gemini API (free tier available). Needs GEMINI_API_KEY.
+//             Models tried in order: LOCK_AI_GEMINI_MODELS (each model has its own free quota).
+//   claude  — Anthropic Claude API (paid, optional backup). Needs ANTHROPIC_API_KEY.
+//             Models tried in order: LOCK_AI_CLAUDE_MODELS.
+// A provider without a key is skipped.
+//
+// Reliability:
+//   1. Each request retries transient errors (timeouts, 5xx) with backoff.
+//   2. If a model fails before any text was sent (quota used up, overloaded, bad key…), the next model answers.
+//   3. Each visitor has a daily message limit (LOCK_AI_DAILY_LIMIT), so the budget/quota cannot be drained.
+//   4. Errors come back as clear codes; the site then shows the built-in explanation instead.
 //
 // Secrets / settings (Supabase → Edge Functions → Secrets):
-//   ANTHROPIC_API_KEY          required
-//   LOCK_AI_MODEL              default claude-opus-5-5
-//   LOCK_AI_BACKUP_MODEL       default claude-sonnet-5-5 ("" disables)
-//   LOCK_AI_EFFORT             low | medium | high (default medium)
+//   GEMINI_API_KEY             Google AI Studio key (aistudio.google.com/apikey)
+//   ANTHROPIC_API_KEY          optional paid backup (console.anthropic.com)
+//   LOCK_AI_GEMINI_MODELS      default gemini-3.8-flash,gemini-3.5-flash-lite
+//   LOCK_AI_CLAUDE_MODELS      default claude-opus-5-5,claude-sonnet-5-5
+//   LOCK_AI_PROVIDER_ORDER     default gemini,claude
+//   LOCK_AI_EFFORT             Claude only: low | medium | high (default medium)
 //   LOCK_AI_DAILY_LIMIT        messages per visitor per day (default 40)
 //   LOCK_AI_ALLOWED_ORIGINS    comma-separated site origins allowed to call (default: GitHub Pages + localhost)
-//   LOCK_AI_MAX_RETRIES        SDK retries per model (default 3)
+//   LOCK_AI_MAX_RETRIES        retries per model for transient errors (default 2)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 
+import { ApiError, GoogleGenAI } from 'npm:@google/genai@3.6.1';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.12.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
 
@@ -31,21 +39,21 @@ type QuestionRow = {
   id: string; section: 'rw' | 'math'; skill: string; difficulty: number; passage: string | null; prompt: string;
   choices: string[] | null; answer: number | null; accept: (number | string)[] | null; explanation: string;
 };
+type Stop = 'end' | 'refusal' | 'max_tokens';
+type Candidate = { provider: 'gemini' | 'claude'; model: string };
 
 const env = (k: string, d = '') => Deno.env.get(k) ?? d;
-const MODEL = env('LOCK_AI_MODEL', 'claude-opus-5-5');
-const BACKUP_MODEL = env('LOCK_AI_BACKUP_MODEL', 'claude-sonnet-5-5');
+const list = (k: string, d: string) => env(k, d).split(',').map((s) => s.trim()).filter(Boolean);
 const EFFORT = env('LOCK_AI_EFFORT', 'medium') as 'low' | 'medium' | 'high';
 const DAILY_LIMIT = Number(env('LOCK_AI_DAILY_LIMIT', '40')) || 40;
-const MAX_RETRIES = Number(env('LOCK_AI_MAX_RETRIES', '3'));
-const ALLOWED_ORIGINS = env('LOCK_AI_ALLOWED_ORIGINS', 'https://sunnat111.github.io,http://localhost:3000')
-  .split(',').map((s) => s.trim()).filter(Boolean);
+const MAX_RETRIES = Math.max(0, Number(env('LOCK_AI_MAX_RETRIES', '2')) || 0);
+const ALLOWED_ORIGINS = list('LOCK_AI_ALLOWED_ORIGINS', 'https://sunnat111.github.io,http://localhost:3000');
 
 const LANG: Record<string, string> = { uz: 'Uzbek (Latin script)', ru: 'Russian', en: 'English' };
 const LETTERS = ['A', 'B', 'C', 'D'];
 
-// Stable system prompt (identical bytes on every request, so it can be cached).
-const SYSTEM = `You are Lock AI, the tutor inside Unlocked SAT, a Digital SAT preparation platform for high-school students in Uzbekistan and Central Asia.
+// Stable system prompt (identical on every request).
+const SYSTEM = `You are Lock AI, the tutor inside Unlocked SAT, a Digital SAT preparation platform for students in Uzbekistan and Central Asia.
 
 How you help:
 - You teach for understanding. Explain the idea behind a question, the trap a wrong choice sets, and a short strategy the student can reuse.
@@ -53,7 +61,8 @@ How you help:
 - Formatting: plain text with **bold** for key words and "- " or "1. " lists. No headings, no tables, no LaTeX: write math with plain symbols (x², √, ≤, π, fractions like 3/4).
 - Reply in the language named in the request context. Keep SAT terms, quoted passage text and answer choices in English.
 - Stay on SAT preparation, studying and university admissions. For anything else, say kindly that you can only help with SAT prep.
-- Never ask for personal information. Do not claim to know official College Board scoring rules beyond what is publicly documented; score estimates are approximate.
+- Never ask for personal information, and if the student shares some, do not repeat it. Do not claim to know official College Board scoring rules beyond what is publicly documented; score estimates are approximate.
+- Keep every reply appropriate for a school setting.
 - If a question or answer key you were given looks wrong, say so honestly instead of defending it.
 
 Modes (named in the request context):
@@ -118,17 +127,81 @@ async function sha256(text: string) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const anthropic = new Anthropic({ maxRetries: MAX_RETRIES, timeout: 90_000 });
+// ───────── Providers ─────────
 
-/** Errors worth trying again on the backup model (after the SDK's own retries). */
-const retryable = (e: unknown) =>
-  e instanceof Anthropic.APIConnectionError || e instanceof Anthropic.RateLimitError || e instanceof Anthropic.InternalServerError;
+function candidates(): Candidate[] {
+  const out: Candidate[] = [];
+  for (const p of list('LOCK_AI_PROVIDER_ORDER', 'gemini,claude')) {
+    if (p === 'gemini' && env('GEMINI_API_KEY')) {
+      for (const model of list('LOCK_AI_GEMINI_MODELS', 'gemini-3.8-flash,gemini-3.5-flash-lite')) out.push({ provider: 'gemini', model });
+    }
+    if (p === 'claude' && env('ANTHROPIC_API_KEY')) {
+      for (const model of list('LOCK_AI_CLAUDE_MODELS', 'claude-opus-5-5,claude-sonnet-5-5')) out.push({ provider: 'claude', model });
+    }
+  }
+  return out;
+}
+
+let gemini: GoogleGenAI | null = null;
+let claude: Anthropic | null = null;
+
+async function* streamGemini(model: string, system: string, messages: ChatMessage[]): AsyncGenerator<string, Stop> {
+  gemini ??= new GoogleGenAI({
+    apiKey: env('GEMINI_API_KEY'),
+    httpOptions: {
+      ...(env('GEMINI_BASE_URL') ? { baseUrl: env('GEMINI_BASE_URL') } : {}),
+      timeout: 90_000,
+      retryOptions: { attempts: MAX_RETRIES + 1, initialDelay: 0.5, maxDelay: 4, httpStatusCodes: [500, 502, 503, 504] },
+    },
+  });
+  const stream = await gemini.models.generateContentStream({
+    model,
+    contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    config: { systemInstruction: system, maxOutputTokens: 8192 },
+  });
+  let finish: string | undefined;
+  let blocked = false;
+  for await (const chunk of stream) {
+    if (chunk.promptFeedback?.blockReason) blocked = true;
+    const text = chunk.text;
+    if (text) yield text;
+    finish = chunk.candidates?.[0]?.finishReason ?? finish;
+  }
+  if (blocked || finish === 'SAFETY' || finish === 'PROHIBITED_CONTENT' || finish === 'BLOCKLIST' || finish === 'SPII') return 'refusal';
+  if (finish === 'MAX_TOKENS') return 'max_tokens';
+  return 'end';
+}
+
+async function* streamClaude(model: string, system: string, messages: ChatMessage[]): AsyncGenerator<string, Stop> {
+  claude ??= new Anthropic({ apiKey: env('ANTHROPIC_API_KEY'), maxRetries: MAX_RETRIES, timeout: 90_000 });
+  const s = claude.beta.messages.stream({
+    model,
+    max_tokens: 8000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: EFFORT },
+    cache_control: { type: 'ephemeral' },
+    system,
+    messages,
+  });
+  for await (const event of s) {
+    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') yield event.delta.text;
+  }
+  const final = await s.finalMessage();
+  return final.stop_reason === 'refusal' ? 'refusal' : final.stop_reason === 'max_tokens' ? 'max_tokens' : 'end';
+}
+
+const describeError = (e: unknown) =>
+  e instanceof ApiError ? `HTTP ${e.status}` : e instanceof Anthropic.APIError ? `HTTP ${e.status ?? '?'}` : e instanceof Error ? e.message : String(e);
+
+// ───────── Handler ─────────
 
 export async function handler(req: Request): Promise<Response> {
   const headers = cors(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (req.method !== 'POST') return json(405, { error: 'method' }, headers);
-  if (!Deno.env.get('ANTHROPIC_API_KEY')) return json(503, { error: 'not_configured' }, headers);
+  const chain = candidates();
+  if (!chain.length) return json(503, { error: 'not_configured' }, headers);
 
   let body: Body;
   try { body = await req.json(); } catch { return json(400, { error: 'body' }, headers); }
@@ -155,40 +228,31 @@ export async function handler(req: Request): Promise<Response> {
     if (!q) return json(404, { error: 'question' }, headers);
     context += '\n\n' + describeQuestion(q as QuestionRow, body.studentAnswer, mode);
   }
-
+  const system = `${SYSTEM}\n\n${context}`;
   const messages = body.messages!.map((m) => ({ role: m.role, content: m.content }));
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       const send = (o: unknown) => controller.enqueue(encoder.encode(JSON.stringify(o) + '\n'));
-      const models = [MODEL, ...(BACKUP_MODEL && BACKUP_MODEL !== MODEL ? [BACKUP_MODEL] : [])];
       let sentText = false;
-      for (let i = 0; i < models.length; i++) {
+      for (let i = 0; i < chain.length; i++) {
+        const { provider, model } = chain[i];
         try {
-          const s = anthropic.beta.messages.stream({
-            model: models[i],
-            max_tokens: 8000,
-            betas: ['server-side-fallback-2026-07-01'],
-            fallbacks: 'default',
-            output_config: { effort: EFFORT },
-            cache_control: { type: 'ephemeral' },
-            system: [{ type: 'text', text: SYSTEM }, { type: 'text', text: context }],
-            messages,
-          });
-          for await (const event of s) {
-            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-              sentText = true;
-              send({ t: 'delta', v: event.delta.text });
-            }
+          const gen = provider === 'gemini' ? streamGemini(model, system, messages) : streamClaude(model, system, messages);
+          let r = await gen.next();
+          while (!r.done) {
+            sentText = true;
+            send({ t: 'delta', v: r.value });
+            r = await gen.next();
           }
-          const final = await s.finalMessage();
-          send({ t: 'done', stop: final.stop_reason, remaining });
+          send({ t: 'done', stop: r.value === 'refusal' ? 'refusal' : r.value === 'max_tokens' ? 'max_tokens' : 'end_turn', remaining, model });
           controller.close();
           return;
         } catch (e) {
-          console.error(`lock-ai: ${models[i]} failed`, e instanceof Error ? e.message : e);
-          // Only switch models if nothing was shown yet; otherwise the answer would restart mid-sentence.
-          if (!sentText && retryable(e) && i + 1 < models.length) continue;
+          console.error(`lock-ai: ${provider}/${model} failed: ${describeError(e)}`);
+          // Before any text: move on to the next model. After text: stop, or the answer would restart mid-sentence.
+          if (!sentText && i + 1 < chain.length) continue;
           send({ t: 'error', code: sentText ? 'interrupted' : 'unavailable' });
           controller.close();
           return;
